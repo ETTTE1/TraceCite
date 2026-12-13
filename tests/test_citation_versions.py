@@ -1,13 +1,43 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from scholar_agent.agent.agno_team import _unavailable_record
 from scholar_agent.agent.decisions import classify_citation_contexts, merge_papers, target_clauses
-from scholar_agent.clients.arxiv_client import arxiv_identifier
-from scholar_agent.clients.fulltext import metadata_key, publisher_pdf
+from scholar_agent.clients.arxiv_client import ArxivClient, arxiv_identifier
+from scholar_agent.clients.cache import LocalCache
+from scholar_agent.clients.fulltext import FulltextSearch, metadata_key, publisher_pdf
 from scholar_agent.models import AuthorInfo, CitationIntent, PaperMetadata, ParsedDocument, ParsedSection
 from scholar_agent.parser.pdf_parser import find_citation_contexts
+from scholar_agent.storage.sqlite_store import ScholarSQLiteStore
 
 
 class CitationVersionTests(unittest.TestCase):
+    def test_unavailable_preprint_is_recorded_without_using_quota(self):
+        target = PaperMetadata(paper_id="10.21437/Interspeech.2022-10466",
+                               title="MSDWild: Multi-modal Speaker Diarization Dataset in the Wild")
+        citing = PaperMetadata(paper_id="W4415311845", arxiv_id="2506.14427v2",
+                               oa_pdf_url="https://arxiv.org/pdf/2506.14427v2",
+                               title="M3SD: Multi-modal, Multi-scenario and Multi-language Speaker Diarization Dataset")
+        Path(".cache").mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=".cache") as folder:
+            cache = LocalCache(Path(folder))
+            client = ArxivClient(cache)
+            with client.client:
+                search = FulltextSearch(citing, cache, client, 10, use_arxiv=False).start()
+                self.assertIsNone(search.source)
+                record = _unavailable_record("E01", target, search, [])
+            self.assertFalse(record.valid_citation)
+            self.assertFalse(record.include_in_positive_summary)
+            self.assertEqual(record.citation_intent, CitationIntent.FULLTEXT_UNAVAILABLE)
+            self.assertEqual(record.check_status, "UNAVAILABLE")
+            self.assertEqual(record.decision_trace[:-1], search.traces)
+            self.assertIn("未取得可读全文", record.rationale)
+            store = ScholarSQLiteStore(Path(folder) / "evidence.db")
+            store.save_evidence(target.paper_id, citing.paper_id, "rule", record)
+            saved = store.query_cached_evidence(target.paper_id, [citing.paper_id], "rule")
+            self.assertEqual(saved[citing.paper_id], record)
+
     def test_published_and_preprint_merge_in_either_order(self):
         title = "CoE-SQL: In-Context Learning for Multi-Turn Text-to-SQL with Chain-of-Editions"
         url = "https://aclanthology.org/2024.naacl-long.361.pdf"

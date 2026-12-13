@@ -317,6 +317,40 @@ def _citing_team_label(citing_paper: PaperMetadata) -> str:
     return f"《{citing_paper.title}》作者团队 · 机构待核验"
 
 
+def _unavailable_record(
+    evidence_id: str, target: PaperMetadata, search: FulltextSearch, traces: list[DecisionTraceEntry],
+) -> EvidenceRecord:
+    citing = search.paper
+    stop = DecisionTraceEntry(
+        step="停机边界",
+        trigger="已启用的公开来源均未提供可读 PDF",
+        action="标记 FULLTEXT_UNAVAILABLE 并停止内容推断",
+        reason="遵守无原文不推断原则",
+        outcome="写入未覆盖记录",
+    )
+    attempts = "。".join(f"{t.action}（{t.outcome}）" for t in search.traces)
+    return EvidenceRecord(
+        evidence_id=evidence_id,
+        target_paper_id=target.paper_id,
+        valid_citation=False,
+        target_paper_title=target.title,
+        citing_paper_title=citing.title,
+        citing_paper_url=citing.landing_url or citing.oa_pdf_url or "N/A",
+        citing_paper_year=citing.year,
+        citing_venue=citing.venue,
+        citing_team=_citing_team_label(citing),
+        version_read="UNAVAILABLE",
+        section_location="N/A",
+        citing_paper_id=citing.paper_id, citing_authors=citing.authors, check_status="UNAVAILABLE",
+        verbatim_quote="",
+        citation_intent=CitationIntent.FULLTEXT_UNAVAILABLE,
+        include_in_positive_summary=False,
+        decision_trace=[*traces, *search.traces, stop],
+        rationale="本次未取得可读全文。" + attempts,
+        is_influential_s2=citing.is_influential,
+    )
+
+
 def _extract_json_block(text: str) -> dict[str, Any]:
     cleaned = text.strip()
     if "```" in cleaned:
@@ -1286,39 +1320,8 @@ async def _investigate(query, settings, use_llm, use_mcp, on_step, preloaded_age
                         await asyncio.to_thread(search.start_preprint, new_id)
                 version_read = search.version
                 if search.source is None:
-                    item_traces.extend(search.traces)
                     coverage.fulltext_unavailable += 1
-                    item_traces.append(
-                        DecisionTraceEntry(
-                            step="停机边界",
-                            trigger="已启用的公开来源均未提供可读 PDF",
-                            action="标记 FULLTEXT_UNAVAILABLE 并停止内容推断",
-                            reason="遵守无原文不推断原则",
-                            outcome="写入未覆盖记录",
-                        )
-                    )
-                    unavail_rec = EvidenceRecord(
-                        evidence_id=ev_id,
-                        target_paper_id=rep.paper_id,
-                        valid_citation=False,
-                        target_paper_title=rep.title,
-                        citing_paper_title=citing.title,
-                        citing_paper_url=citing.landing_url or citing.oa_pdf_url or "N/A",
-                        citing_paper_year=citing.year,
-                        citing_venue=citing.venue,
-                        citing_team=_citing_team_label(citing),
-                        version_read="UNAVAILABLE",
-                        section_location="N/A",
-                        citing_paper_id=citing.paper_id, citing_authors=citing.authors, check_status="UNAVAILABLE",
-                        verbatim_quote="",
-                        citation_intent=CitationIntent.FULLTEXT_UNAVAILABLE,
-                        include_in_positive_summary=False,
-                        decision_trace=item_traces,
-                        rationale="本次未取得可读全文。" + "。".join(
-                            f"{t.action}（{t.outcome}）" for t in prefetched_traces
-                        ),
-                        is_influential_s2=citing.is_influential,
-                    )
+                    unavail_rec = _unavailable_record(ev_id, rep, search, item_traces)
                     evidence_records.append(unavail_rec)
                     sqlite_store.save_evidence(rep.paper_id, citing.paper_id, model_tag, unavail_rec)
                     _emit_step(
