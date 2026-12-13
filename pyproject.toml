@@ -1,0 +1,51 @@
+[project]
+name = "scholar-citation-agent"
+version = "0.1.0"
+description = "TraceCite"
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "torch",
+    "torchvision",
+    "httpx>=0.27.0",
+    "pydantic>=2.12.0",
+    "pydantic-settings>=2.2.0",
+    "python-dotenv>=1.0.1",
+    "openai>=1.30.0",
+    "langgraph>=0.2.0",
+    "docling>=2.0.0",
+    "tenacity>=8.3.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "jinja2>=3.1.4",
+    "markdown-it-py>=3.0",
+    "playwright>=1.52",
+    "pypdf>=5.3",
+    "agno>=3.3.0",
+    "mcp>=2.3.0",
+    "fastapi>=0.165.1",
+    "uvicorn>=0.55.0",
+    "docling-mcp>=3.5.1",
+    "fastmcp>=4.0.0,<5",
+    "sqlalchemy>=2.1.10",
+    "greenlet>=3.5.6",
+]
+
+[project.scripts]
+scholar-agent = "scholar_agent.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["scholar_agent"]
+
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cuda", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" }
+torchvision = { index = "pytorch-cuda", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" }

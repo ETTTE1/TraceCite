@@ -1,0 +1,38 @@
+{% extends "annotation.html" %}
+{% block instructions %}
+  <p>请在独立完成引用用途标注后核验此页。逐条核对主张，检查引用对象、动作、否定词和适用范围。同一论文可能出现多次，顺序已打乱。</p>
+  <details><summary>核验标准与统计方法</summary>
+    <ul>
+      <li><b>有据</b>　正文直接支持所述用途和理由，并保留必要的限定条件。</li>
+      <li><b>无据</b>　主张与正文矛盾、误认引用对象或超出了原文的支持范围。</li>
+      <li><b>无法判定</b>　材料不足、引用对象有歧义或解析缺失。请写明疑点，正文依据可留空。</li>
+    </ul>
+    <p>语义幻觉率按无据数量除以有据与无据的合计数量计算。无法判定和拒答分别统计。</p>
+  </details>
+{% endblock %}
+{% block judgment %}
+  <div class="prediction">
+    <h3>待核验主张</h3>
+    <p><b>{{ item.intent }}</b>　{{ item.rationale }}</p>
+    <blockquote class="claim">{{ item.quote or '未提供短引' }}</blockquote>
+  </div>
+  <label>核验结论
+    <select required>
+      <option value="">请选择</option>
+      <option value="supported">有据</option>
+      <option value="unsupported">无据</option>
+      <option value="undetermined">无法判定</option>
+    </select>
+  </label>
+  {% if group is defined %}
+  <label>来源位置
+    <select class="location" required>
+      <option value="">请选择核验段落</option>
+      <option value="{{ item.section }}">{{ item.section }}</option>
+      {% for p in item.additional_passages %}<option value="{{ p.location }}">{{ p.location }}</option>{% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <label>来源位置<input class="location" autocomplete="off" placeholder="章节、页码或段落" required></label>
+  {% endif %}
+{% endblock %}

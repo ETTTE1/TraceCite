@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Newsreader", "Noto Sans SC", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --bg-canvas: #fafafb;
+  --bg-hero-wash: #fafafb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f7f8f9;
+  --bg-subtle: #f4f5f6;
+  --border-subtle: #ecedef;
+  --border-strong: #e0e2e5;
+  --text-primary: #1f2124;
+  --text-secondary: #62656b;
+  --text-muted: #9a9da3;
+
+  --status-idle: #9a9da3;
+  --status-active: #0285ff;
+  --status-amber: #ef720d;
+  --status-emerald: #199a4d;
+  --status-filtered: #62656b;
+
+  --highlight-bg: #e9f3ff;
+  --highlight-border: rgba(2, 133, 255, 0.35);
+  --tint-success: #e8f5ed;
+  --tint-warning: #fdf1e5;
+  --grid-dot: rgba(31, 33, 36, 0.1);
+
+  --shadow-btn: 0 0 0 1px var(--border-strong), 0 0 4px 0 rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 0 0 1px var(--border-subtle), 0 18px 47px 0 rgba(0, 0, 0, 0.03), 0 7.5px 19px 0 rgba(0, 0, 0, 0.02);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #111214;
+  --bg-hero-wash: #111214;
+  --bg-surface: #18191c;
+  --bg-elevated: #202226;
+  --bg-subtle: rgba(255, 255, 255, 0.04);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --status-idle: #52525b;
+  --status-active: #3898ff;
+  --status-amber: #f59e0b;
+  --status-emerald: #22c55e;
+  --status-filtered: #71717a;
+
+  --highlight-bg: rgba(56, 152, 255, 0.16);
+  --highlight-border: rgba(56, 152, 255, 0.45);
+  --tint-success: rgba(34, 197, 94, 0.14);
+  --tint-warning: rgba(245, 158, 11, 0.14);
+  --grid-dot: rgba(255, 255, 255, 0.09);
+
+  --shadow-btn: 0 0 0 1px var(--border-strong);
+  --shadow-card: 0 0 0 1px var(--border-subtle), 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+  scroll-padding-block-start: 64px;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.dela-card {
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  border-radius: 16px;
+}
+
+.model-stage { background: var(--bg-surface); }
+[data-theme="dark"] .model-logo { filter: invert(1); }
+
+.scope-panel {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.5;
+  container-type: inline-size;
+}
+.scope-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transform-origin: top center;
+}
+.research-home .scope-panel { width: min(100%, 48rem); }
+
+.scope-panel :is(label, div, input, select) { min-width: 0; }
+.scope-panel :is(label, div).flex-col > span:first-child,
+.scope-field {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.scope-panel :is(input:not([type=checkbox]), select) {
+  height: 36px;
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-options, .scope-section, .scope-field, .scope-pair {
+  display: grid;
+  gap: 16px;
+}
+
+.scope-options {
+  width: 100%;
+  grid-column: 1 / -1;
+  gap: 16px;
+  color: var(--text-primary);
+}
+
+.scope-field { gap: 5px; align-content: end; }
+.scope-field input {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+.scope-switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+.scope-switches .scope-toggle {
+  display: grid;
+  grid-template-columns: max-content auto minmax(0, 1fr);
+  align-content: start;
+  font-size: 12px;
+  gap: 3px 8px;
+}
+.scope-toggle small { grid-column: 1 / -1; }
+.scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scope-section {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 12px;
+  gap: 8px;
+}
+
+.scope-section h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.scope-section h3 svg { width: 16px; height: 16px; }
+.scope-section small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.scope-toggle, .scope-budget {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.scope-budget, .scope-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.scope-source { position: relative; flex: 1 1 220px; max-width: 240px; }
+.scope-panel .scope-bar .scope-source select {
+  flex: 1;
+  appearance: none;
+  padding-right: 32px;
+}
+.scope-source svg {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--text-secondary);
+}
+.scope-panel .scope-bar :is(input.scope-count, select) {
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+.scope-count { width: 70px; }
+.scope-budget:has([aria-invalid=true]) { flex-wrap: wrap; }
+.scope-toggle, .scope-resources label { cursor: pointer; }
+.scope-panel:disabled label { cursor: default; }
+.scope-toggle input {
+  appearance: none;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--text-muted);
+  cursor: inherit;
+}
+.scope-toggle input::before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  background: white;
+}
+.scope-toggle input:checked { background: var(--status-active); }
+.scope-toggle input:checked::before { transform: translateX(14px); }
+@media (prefers-reduced-motion: no-preference) {
+  .scope-toggle input::before { transition: transform 160ms ease-out; }
+  .scope-toggle input { transition: background-color 160ms ease-out; }
+}
+.scope-resources { display: flex; flex-wrap: wrap; gap: 8px; }
+.scope-resources label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+.scope-resources label:has(:checked) {
+  color: var(--status-active);
+  border-color: var(--highlight-border);
+  background: var(--highlight-bg);
+}
+.scope-resources label:has(:focus-visible) {
+  outline: 2px solid var(--status-active);
+  outline-offset: 2px;
+}
+.scope-resources input:not(:checked) + svg { visibility: hidden; }
+@container (min-width: 520px) {
+  .scope-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 630px) {
+  .scope-switches { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; }
+}
+@container (max-width: 270px) {
+  .scope-switches { grid-template-columns: 1fr; }
+}
+
+.dela-btn {
+  box-shadow: var(--shadow-btn);
+}
+
+:focus-visible {
+  outline: 2px solid var(--status-active);
+  outline-offset: 2px;
+}
+
+.search-pill-input:focus,
+.search-pill-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.overscroll-contain {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.react-flow__controls-button {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+.workflow-canvas {
+  --flow-travel: 1000ms;
+  --flow-period: calc(var(--flow-travel) * 5 / 3);
+}
+
+/* 光点在周期的 60% 到达下一节点，剩余时间让尾迹消散。 */
+@keyframes flow-transfer {
+  0% { stroke-dashoffset: var(--tail); }
+  60% { stroke-dashoffset: calc(var(--tail) - 100px); }
+  82%, 100% { stroke-dashoffset: calc(var(--tail) - 136.6667px); }
+}
+
+@keyframes flow-envelope {
+  0%, 81%, 100% { opacity: 0; }
+  7%, 60% { opacity: 1; }
+}
+
+.flow-packet {
+  animation: flow-envelope var(--flow-period) linear;
+}
+
+.flow-packet > path {
+  animation: flow-transfer var(--flow-period) linear;
+}
+
+.flow-stream,
+.flow-stream > path {
+  animation-iteration-count: infinite;
+}
+
+.flow-node {
+  --receive-delay: 0ms;
+}
+
+.flow-node[data-receiving="true"] {
+  --receive-delay: calc(var(--flow-travel) - 100ms);
+}
+
+.flow-disc,
+.flow-symbol,
+.flow-badge {
+  transition-property: color, border-color, background-color, box-shadow;
+  transition-duration: 420ms;
+  transition-delay: var(--receive-delay);
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.flow-orbit {
+  pointer-events: none;
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: conic-gradient(transparent 35%, var(--status-active) 98%, transparent);
+  mask: radial-gradient(closest-side, transparent 92%, black 94% 98%, transparent);
+  opacity: 0;
+  transition: opacity 360ms ease var(--receive-delay);
+  animation: flow-orbit 2.6s linear infinite paused;
+}
+
+.flow-node[data-state="active"] .flow-orbit {
+  opacity: 0.8;
+  animation-play-state: running;
+}
+
+.flow-node[data-state="active"] .flow-badge {
+  animation: flow-receive 360ms ease-out var(--receive-delay) backwards;
+}
+
+@keyframes flow-orbit {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes flow-receive {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-packet, .flow-orbit { display: none; }
+  .flow-node[data-receiving="true"] { --receive-delay: 0ms; }
+}

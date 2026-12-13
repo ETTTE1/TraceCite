@@ -1,0 +1,190 @@
+{
+  "credentials": {
+    "povey_ieee": {
+      "name": "Daniel Povey",
+      "affiliation": "Xiaomi (China)",
+      "credential": "IEEE Fellow",
+      "tier": "high",
+      "source_url": "https://cn.ieee.org/2022/12/02/ieee-2023%E6%96%B0%E6%99%8Bfellow%E5%90%8D%E5%8D%95%E6%AD%A3%E5%BC%8F%E5%85%AC%E5%B8%83/",
+      "evidence": "IEEE 中国公布的 2023 年 Fellow 名录列出“Daniel Povey 小米公司”，获选理由为“for contributions to acoustic modeling for speech recognition”。",
+      "role": "末位作者"
+    },
+    "yu_ieee": {
+      "name": "Fei Richard Yu",
+      "affiliation": "Shenzhen University",
+      "credential": "IEEE Fellow",
+      "tier": "high",
+      "source_url": "https://ieeexplore.ieee.org/abstract/document/11142456/authors",
+      "evidence": "IEEE Xplore 作者简介标为“Fei Richard Yu (Fellow, IEEE)”，列有深圳大学和卡尔顿大学任职信息，与引用论文首页署名及两处机构相符。",
+      "role": "共同作者"
+    },
+    "pei_acm": {
+      "name": "Jian Pei",
+      "affiliation": "Simon Fraser University",
+      "credential": "ACM Fellow",
+      "tier": "high",
+      "source_url": "https://awards.acm.org/binaries/content/assets/press_releases/fellows-2015.pdf#page=3",
+      "evidence": "ACM 2015 年 Fellow 名录列出“Jian Pei”“Simon Fraser University”，获选理由为“For contributions to the foundation, methodology and applications of data mining.”。",
+      "role": "共同作者"
+    }
+  },
+  "papers": [
+    {
+      "paper_id": "W7164819714",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "16139faee3969179e230cb7c6420cfee115536c3334f05b1f002b8ea227328c5",
+      "url": "https://arxiv.org/pdf/2506.02863",
+      "location": "论文首页署名及共同第一作者脚注",
+      "quotes": [
+        "Helin Wang and Jiarui Hai are co-first authors.",
+        "Shrikanth Narayanan, Fellow, IEEE",
+        "Tiantian Feng and Shrikanth Narayanan are with the University of Southern California."
+      ],
+      "confirmations": [
+        "https://minghsiehece.usc.edu/directory/faculty/profile/?fname=Shrikanth&lname=Narayanan"
+      ],
+      "team": "Helin Wang、Jiarui Hai 等 · Johns Hopkins University",
+      "note": "Helin Wang 与 Jiarui Hai 为共同第一作者。南加州大学的 Shrikanth Narayanan 为共同作者。",
+      "authors": {
+        "Helin Wang": {"affiliation": "Johns Hopkins University", "position": "first"},
+        "Jiarui Hai": {"affiliation": "Johns Hopkins University", "position": "first"}
+      }
+    },
+    {
+      "paper_id": "W7168500566",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "8c63a81fd62cc6f47c1830c7e052fd1d6c948836e29342ce9b5076fc47c4466f",
+      "url": "https://arxiv.org/pdf/2604.10708",
+      "location": "论文首页署名与通讯作者星号脚注",
+      "quotes": [
+        "ZHAOYANG LIU, Hong Kong University of Science and Technology",
+        "JIEXUAN ZHANG, Peking University",
+        "CHEN LI ∗ , WeChat Vision, Tencent Inc, China",
+        "WEI XUE ∗ , Hong Kong University of Science and Technology",
+        "YIKE GUO, Hong Kong University of Science and Technology",
+        "∗ Corresponding authors."
+      ],
+      "confirmations": [
+        "https://researchportal.hkust.edu.hk/en/publications/audio-omni-extending-multi-modal-understanding-to-versatile-audio/",
+        "https://researchportal.hkust.edu.hk/en/persons/wei-xue/"
+      ],
+      "team": "Chen Li、Wei Xue 等 · 腾讯 WeChat Vision 与香港科技大学",
+      "note": "论文首页与香港科技大学成果页均将 Chen Li 和 Wei Xue 标为通讯作者。Yike Guo 为末位作者。",
+      "authors": {
+        "Z T Liu": {"published_name": "Zhaoyang Liu", "affiliation": "Hong Kong University of Science and Technology"},
+        "J. Zhang": {"published_name": "Jiexuan Zhang", "affiliation": "Peking University"},
+        "Chen Li": {"affiliation": "Tencent (China)", "corresponding": true},
+        "Wei Xue": {"affiliation": "Hong Kong University of Science and Technology", "corresponding": true},
+        "Yike Guo": {"affiliation": "Hong Kong University of Science and Technology", "position": "last", "corresponding": false}
+      }
+    },
+    {
+      "paper_id": "W7163894534",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "8810695d6ec785e5fc2ca20505ed8e9b75b0b5184ea663a40012943771032461",
+      "url": "https://arxiv.org/pdf/2606.06928",
+      "location": "论文首页团队署名和第 6 节 Contributors",
+      "quotes": [
+        "VoxCPM Team",
+        "VoxCPM2 is a collaborative release by the Tsinghua Shenzhen International Graduate School (SIGS) HumanComputer Speech Interaction Lab (THUHCSI), Natural Language Processing Lab at Tsinghua University (THUNLP) and ModelBest.",
+        "Core Contributors: Yixuan Zhou, Guoyang Zeng",
+        "Bingsong Bai, Weiyue Sun, Mengyuan Deng, Qundong Shi, Zhiyong Wu, Zhiyuan Liu"
+      ],
+      "team": "VoxCPM Team · 清华大学 THUHCSI、THUNLP 与面壁智能",
+      "note": "联合发布单位见第 6 节。署名列表采用该节的核心贡献者名单，原文未将各人逐一对应到机构，也未指明通讯作者。",
+      "authors": {
+        "Yixuan Zhou": {"position": "contributor"},
+        "Wei-Yue Sun": {"published_name": "Weiyue Sun"},
+        "Mengyi Deng": {"published_name": "Mengyuan Deng"},
+        "Zhiyuan Liu": {"position": "contributor"}
+      }
+    },
+    {
+      "paper_id": "W7131799212",
+      "version_read": "OA_PDF",
+      "document_sha256": "c7de0ed794a5198bb289cda8c866c0b48de0f62fad2c451ce35b739ea5cd5c90",
+      "url": "http://www.lrec-conf.org/proceedings/lrec-coling-2024/pdf/2024.main-1.841.pdf",
+      "location": "论文首页作者列表与统一机构署名",
+      "quotes": [
+        "Adal Abilbekov, Saida Mussakhojayeva, Rustem Yeshpanov, Huseyin Atakan Varol",
+        "Institute of Smart Systems and Artificial Intelligence",
+        "Nazarbayev University, Astana, Kazakhstan"
+      ],
+      "confirmations": [
+        "https://research.nu.edu.kz/en/publications/kazemotts-a-dataset-for-kazakh-emotional-text-to-speech-synthesis/",
+        "https://issai.nu.edu.kz/2025/08/25/huseyin-atakan-varol/"
+      ],
+      "team": "KazEmoTTS 作者团队 · Nazarbayev University，ISSAI",
+      "note": "该校研究成果页与论文首页均署名 Huseyin Atakan Varol。研究所主页将其列为 ISSAI 创始主任，论文的评价归于共同作者团队。",
+      "authors": {
+        "Hüseyin Atakan Varol": {"affiliation": "Nazarbayev University", "position": "last"}
+      }
+    },
+    {
+      "paper_id": "W7148483669",
+      "version_read": "OA_PDF",
+      "document_sha256": "8e9a80cdce23008e7b57dbe98fa4b4c073aa6e5fa04cf8e27878c529094cad0a",
+      "url": "https://www.isca-archive.org/interspeech_2026/zhu26e_interspeech.pdf",
+      "location": "论文首页作者顺序及联系邮箱",
+      "quotes": [
+        "Weiji Zhuang, Long Lin, Daniel Povey",
+        "{zhuhan3,dpovey}@xiaomi.com"
+      ],
+      "team": "Han Zhu 等 · Xiaomi",
+      "note": "Daniel Povey 为末位作者，论文联系邮箱与 IEEE 名录中的小米公司相符。",
+      "authors": {
+        "Daniel Povey": {"affiliation": "Xiaomi (China)", "position": "last", "honor": "povey_ieee"}
+      }
+    },
+    {
+      "paper_id": "W7148430036",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "d288761dc6f5fb090f5300d5c7956082a2c68495671d724cce2f416ebc80c9af",
+      "url": "https://arxiv.org/pdf/2506.13053",
+      "location": "论文首页署名、单位与联系邮箱",
+      "quotes": [
+        "Daniel Povey Xiaomi Corp., Beijing, China",
+        "{zhuhan3,dpovey}@xiaomi.com"
+      ],
+      "team": "Han Zhu 等 · Xiaomi",
+      "note": "Daniel Povey 为末位作者，论文署名机构与 IEEE 名录相符。",
+      "authors": {
+        "Daniel Povey": {"affiliation": "Xiaomi (China)", "position": "last", "honor": "povey_ieee"}
+      }
+    },
+    {
+      "paper_id": "W4410738265",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "4917ec6502c49aefb1937223a5bf4934e00fb0e8a353906b3445d72e474196dc",
+      "url": "https://arxiv.org/pdf/2412.07116",
+      "location": "论文首页署名与作者单位脚注",
+      "quotes": [
+        "Fei Richard Yu, Fellow, IEEE",
+        "Fei Richard Yu is with College of Computer Science and Software Engineering, Shenzhen University",
+        "Corresponding Author: Shiguang Ni.",
+        "Yukan Li, Wei Yao, and Shiguang Ni are with Tsinghua Shenzhen International Graduate School"
+      ],
+      "team": "Shiguang Ni 等 · 清华大学深圳国际研究生院",
+      "note": "Shiguang Ni 为通讯作者。共同作者 Fei Richard Yu 署名深圳大学和卡尔顿大学。",
+      "authors": {
+        "Shiguang Ni": {"affiliation": "Tsinghua Shenzhen International Graduate School", "corresponding": true},
+        "Fei Richard Yu": {"affiliation": "Shenzhen University", "honor": "yu_ieee"}
+      }
+    },
+    {
+      "paper_id": "W4317931697",
+      "version_read": "ARXIV_PREPRINT",
+      "document_sha256": "d692c55b22701fcf330c79828c3ec16a944dac93b89deaec3ce063d4715400ec",
+      "url": "https://arxiv.org/pdf/2106.06090",
+      "location": "论文首页作者列表与署名机构",
+      "quotes": [
+        "Jian Pei  JPEI@CS.SFU.CA  Simon Fraser University, Canada"
+      ],
+      "team": "Lingfei Wu、Yu Chen 等",
+      "note": "Jian Pei 为共同作者，论文所列机构与 ACM Fellow 名录中的 Simon Fraser University 一致。",
+      "authors": {
+        "Jian Pei": {"affiliation": "Simon Fraser University", "honor": "pei_acm"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,473 @@
+{% set semantic = packet_id is defined %}
+{% set items = claims if semantic else papers %}
+{% set title = '引用主张的语义核验' if semantic else '引用论文独立复核' %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TraceCite · {{ title }}</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#162940;--muted:#506179;--accent:#0959bc;--success:#037152;--attention:#913d20;
+  --surface:#fff;--canvas:#f5f8fd;--tint:#e9f2ff;--warning:#fff6e6;--selection:#c1dcff;--line:#bfccdc;
+  --blue:#2876ef;--gold:#f7b82f;--red:#dc5048;--green:#159566;
+  --xs:4px;--s:8px;--m:12px;--l:16px;--xl:24px;--xxl:32px;
+  --radius:24px;--edge:12px;--round:999px;--space:clamp(16px,3vw,32px);
+  --small:.875rem;--normal:1rem;--lead:1.25rem;--display:clamp(1.5rem,4vw,2rem);
+  --regular:400;--bold:650;--line-height:1.6;--tight:1.35;--focus:2px solid var(--accent);
+  --font:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;padding:var(--space);max-width:1120px;background:var(--canvas);color:var(--ink);
+  font:var(--regular) var(--normal)/var(--line-height) var(--font);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+::selection{background:var(--selection);color:var(--ink)}
+h1,h2,h3,p,blockquote{margin:0}
+h1,h2,h3,strong,b{font-weight:var(--bold);line-height:var(--tight)}
+h1{font-size:var(--display);margin:var(--s) 0}
+h2{font-size:var(--lead)}
+h3{font-size:var(--normal)}
+small,summary,.muted,output,button,.brand{font-size:var(--small)}
+small,.muted{color:var(--muted)}
+header,article,footer,.guide{padding:var(--space);border-radius:var(--radius);background:var(--surface)}
+.guide{background:var(--tint)}
+.brand,.actions,.progress,.buttons,.controls,.question,.copy-tools{display:flex;align-items:center;gap:var(--s);flex-wrap:wrap}
+.brand{color:var(--accent);font-weight:var(--bold)}
+.brand i{width:var(--s);height:var(--s);border-radius:50%;background:var(--blue)}
+.brand i:nth-child(2){background:var(--red)}.brand i:nth-child(3){background:var(--gold)}.brand i:nth-child(4){background:var(--green)}
+.brand span{margin-left:auto;color:var(--muted);font-weight:var(--regular)}
+.guide details,.guide details p,.guide li+li{margin-top:var(--s)}
+summary,a{color:var(--accent);cursor:pointer}
+a{text-underline-offset:var(--xs)}
+summary{font-weight:var(--bold)}
+button,input,select,textarea{color:inherit;font:inherit;max-width:100%;padding:var(--s) var(--m);border:1px solid var(--line);border-radius:var(--edge);background:var(--surface)}
+button,select{cursor:pointer}
+button{font-size:var(--small);font-weight:var(--bold);border-radius:var(--round);color:var(--accent);border-color:transparent;background:var(--tint)}
+button.primary{background:var(--accent);color:var(--surface)}
+button:hover:enabled{background:var(--selection);color:var(--ink)}
+button:disabled{cursor:default;background:var(--canvas);color:var(--muted)}
+:focus-visible{outline:var(--focus);outline-offset:var(--xs)}
+label{display:grid;gap:var(--xs);font-size:var(--small);font-weight:var(--bold)}
+textarea,select,input{font-size:var(--normal);font-weight:var(--regular);width:100%}
+textarea{resize:vertical;min-height:5em;line-height:var(--line-height)}
+header{position:sticky;top:0;z-index:1;padding:var(--l) var(--space);margin:var(--l) 0;
+  box-shadow:0 var(--xs) var(--m) #1629400d}
+.progress{gap:var(--m);margin-bottom:var(--s)}
+.progress strong{color:var(--accent);font-size:var(--small)}
+progress{flex:1;appearance:none;height:var(--s);border:none;border-radius:var(--round);overflow:hidden;accent-color:var(--success);background:var(--tint)}
+progress::-webkit-progress-bar{background:var(--tint)}
+progress::-webkit-progress-value{background:var(--success)}
+.actions,.buttons,.copy-tools{justify-content:space-between}
+#position{flex:1;max-width:18em;font-size:var(--small)}
+article:not([hidden]){display:grid;gap:var(--l)}
+.question{justify-content:space-between}
+.badge{color:var(--muted);font-size:var(--small)}
+[data-done="true"] .badge{color:var(--success)}
+.metadata{display:grid;gap:var(--s)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:var(--xl);align-items:start}
+.reading,.fields{display:grid;gap:var(--m)}
+blockquote,.prediction{padding:var(--l);border-radius:var(--edge);background:var(--canvas)}
+blockquote{white-space:pre-wrap;max-height:48vh;overflow:auto;font-family:Georgia,"Songti SC",serif}
+.prediction{background:var(--warning);display:grid;gap:var(--s)}
+.prediction blockquote{padding:0;background:transparent}
+.passages summary{padding:var(--s) 0}
+.passages .passage{display:grid;gap:var(--s);padding-top:var(--m)}
+.passage h3{font-size:var(--small);color:var(--muted)}
+.copy-tools{font-size:var(--small);position:sticky;bottom:0;background:var(--surface);padding:var(--s) 0}
+.copy-tools button{flex:none}
+.quote-status{color:var(--muted);font-weight:var(--regular)}
+[aria-invalid=true]{border-color:var(--attention);background:var(--warning)}
+.buttons{border-top:1px solid var(--line);padding-top:var(--l)}
+footer{display:grid;gap:var(--m);margin-top:var(--l)}
+.controls{gap:var(--l)}
+.controls label:first-child{flex:1}
+#handoff[hidden],#review-board[hidden]{display:none}
+.attest{display:flex;align-items:center;font-weight:var(--regular)}
+input[type=checkbox]{width:var(--l);height:var(--l);accent-color:var(--accent)}
+output{display:block;color:var(--muted)}
+output[data-warning]{color:var(--attention)}
+code{font-size:var(--small)}
+@media(max-width:850px){
+  .workspace{grid-template-columns:1fr;gap:var(--l)}
+  .controls label:first-child{flex-basis:100%}
+  .controls{gap:var(--m)}
+}
+@media(max-width:570px){
+  :root{--space:12px;--radius:16px}
+  header{padding:var(--m)}
+  .progress .muted{display:none}
+  #position{max-width:none;flex-basis:100%}
+  .actions button{flex:auto;padding-inline:var(--s)}
+  .progress{margin-bottom:var(--s)}
+  .brand span{margin-left:0}
+  .copy-tools{align-items:flex-start}
+  .controls button{flex:auto}
+  blockquote{max-height:42vh}
+}
+</style>
+</head>
+<body>
+<section class="guide">
+  <div class="brand"><i></i><i></i><i></i><i></i> TraceCite <span>批次 {{ (packet_id if semantic else sample_id)[:12] }}</span></div>
+  <h1>{{ title }}</h1>
+  {% if group is defined %}
+  <p class="muted">第 {{ group.number }} 份 · {{ group.papers|length }} 篇论文{% if group.reviewer %} · {{ group.reviewer }}{% endif %}</p>
+  {% if not semantic %}
+  <p>请独立完成本页并导出 JSON，再打开「02_语义核验.html」。请保留原始分类文件，用于核对两次提交。</p>
+  {% endif %}
+  {% endif %}
+  {% block instructions %}
+  <p>打开论文核对各处引用，判断作者如何使用目标工作。选中正文中的连续原文，点击“填入短引”。</p>
+  <details><summary>主要用途的判定顺序</summary>
+    <p>先根据题名和参考条目核对同姓同年的作者，再检查并列引用、否定范围和评价对象。页面只展示部分段落。</p>
+    <ol>
+      <li><b>方法扩展</b>　对原方法做出具体改动。</li>
+      <li><b>方法采用</b>　在训练或推理中实际使用已有方法。</li>
+      <li><b>明确正面评价</b>　直接肯定目标工作的性能或价值。</li>
+      <li><b>资源复用</b>　仅沿用数据、代码或评测指标。</li>
+      <li><b>基线对比或局限性讨论</b>　用作对照或指出具体局限。</li>
+      <li><b>背景提及</b>　仅列举或介绍已有工作。</li>
+    </ol>
+    <p>同一篇论文出现多种用途时，按以上顺序选择首个有原文支持的用途。短引须保留具体动作、对象和引用标记。</p>
+  </details>
+  {% endblock %}
+</section>
+{% if items %}
+{% if group is defined and semantic %}
+<footer id="handoff">
+  <label>导入本人在「01_引用用途.html」中完成的分类文件
+    <input type="file" id="classification" accept=".json,application/json">
+  </label>
+  <output id="handoff-message" aria-live="polite">完成分类后即可查看匿名主张。文件仅在本机读取。</output>
+</footer>
+<div id="review-board" hidden>
+{% endif %}
+<header>
+  <div class="progress">
+    <strong id="count" aria-live="polite"></strong>
+    <progress aria-label="填写进度" value="0" max="{{ items|length }}"></progress>
+    <span class="muted" id="stored">进度保存在当前浏览器</span>
+  </div>
+  <div class="actions">
+    <select id="position" aria-label="按编号跳转">
+      {% for item in items %}
+      <option value="{{ loop.index0 }}">第 {{ loop.index }} 条 · {{ item.claim_id[:8] if semantic else item.id }}</option>
+      {% endfor %}
+    </select>
+    <button id="prev">上一条</button><button id="forward">下一条</button><button id="next" class="primary">下一条未完成</button>
+  </div>
+</header>
+<main>
+  {% for item in items %}
+  <article {% if semantic %}data-key="{{ item.claim_id }}" data-source="{{ item.url }}"{% else %}data-id="{{ item.id }}"{% endif %} tabindex="-1">
+    <div class="question">
+      <small>第 {{ loop.index }} / {{ items|length }} 条　{{ item.claim_id[:8] if semantic else item.id }}　{{ item.version }}　{{ item.section }}</small>
+      <span class="badge"></span>
+    </div>
+    <div class="metadata">
+      <h2>{% if item.url.startswith(('https://','http://')) %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.citing }}</a>{% else %}{{ item.citing }}{% endif %}</h2>
+      <p>目标论文　{{ item.target }}</p>
+      {% if not semantic %}
+      <details><summary>参考条目与所读版本</summary>{{ item.reference or '请核对论文参考文献' }}
+        {% if item.document_sha256 %}<p>PDF SHA-256　<code>{{ item.document_sha256 }}</code></p>{% endif %}
+      </details>
+      {% endif %}
+    </div>
+    <div class="workspace">
+      <div class="reading">
+        <h3>正文引用段落</h3>
+        <blockquote class="source" data-location="{{ item.section }}" lang="en" tabindex="0">{{ item.paragraph }}</blockquote>
+        {% set passages = item.additional_passages|default([], true) %}
+        {% if passages %}
+        <details class="passages">
+          <summary>同篇论文中的其他引用（{{ passages|length }} 处）</summary>
+          {% for passage in passages %}
+          <div class="passage">
+            <h3>{{ passage.location }}</h3>
+            <blockquote class="source" data-location="{{ passage.location }}" lang="en" tabindex="0">{{ passage.text }}</blockquote>
+          </div>
+          {% endfor %}
+        </details>
+        {% endif %}
+        {% if semantic and item.other and item.other not in passages|map(attribute="text") %}
+        <details><summary>正文中的另一处相关段落</summary><blockquote class="source" lang="en" tabindex="0">{{ item.other }}</blockquote></details>
+        {% endif %}
+        <div class="copy-tools"><span class="muted selection" aria-live="polite">请在同一段落内选取原文</span><button class="copy" disabled>填入短引</button></div>
+      </div>
+      <div class="fields">
+        {% block judgment scoped %}
+        <label>主要用途
+          <select required><option value="">请选择</option>{% for k,v in intents.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+        </label>
+        {% endblock %}
+        <label>{{ '正文依据' if semantic else '原文短引' }}
+          <textarea class="quote" rows="3" placeholder="{{ '请从本页提供的同一段原文中选取连续短引' if group is defined else '可从上方段落选取，也可粘贴论文其他位置的连续原文' }}" required></textarea>
+          <span class="quote-status"></span>
+        </label>
+        <label>{{ '判断理由与适用范围' if semantic else '判断理由' }}
+          <textarea class="reason" rows="3" placeholder="说明原文中的对象、动作和限制条件" required></textarea>
+        </label>
+      </div>
+    </div>
+    <div class="buttons"><span class="muted summary"></span><button type="button" class="advance">继续核查</button></div>
+  </article>
+  {% endfor %}
+</main>
+<footer>
+  <h3>检查并导出</h3>
+  <div class="controls">
+    <label>复核人<input id="reviewer" autocomplete="off" required></label>
+    <label class="attest"><input id="attest" type="checkbox">我已逐条独立核对</label>
+    <button id="check">检查填写</button>
+    <button id="save" class="primary" disabled>{{ '导出语义核验' if semantic else '导出人工标注' }}</button>
+  </div>
+  <output id="feedback" aria-live="polite"></output>
+  {% if group is defined %}
+  <p class="muted">请将导出的{% if semantic %}语义核验文件和之前导出的分类文件一同交给汇总人{% else %}分类文件原样保留，在下一页导入{% endif %}。</p>
+  {% endif %}
+</footer>
+{% if group is defined and semantic %}</div>{% endif %}
+<script>
+{% if semantic %}
+const packet={{packet_id|tojson}}, sample={{sample_id|tojson}};
+{% else %}
+const packet=null, sample={{sample_id|tojson}};
+{% endif %}
+{% if group is defined %}
+const assignment={{ group|tojson }};
+function startReview(expectedReviewer, classificationHash){
+const key='review:'+assignment.assignment_id+':'+(classificationHash || 'labels');
+{% else %}
+const key=packet ? 'semantic:'+packet : sample;
+{% endif %}
+const articles=Array.from(document.querySelectorAll('article'));
+const person=document.querySelector('#reviewer'), attest=document.querySelector('#attest');
+const save=document.querySelector('#save'), feedback=document.querySelector('#feedback');
+const position=document.querySelector('#position'), titles=Array.from(position.options, o=>o.text);
+const prev=document.querySelector('#prev'), forward=document.querySelector('#forward'), next=document.querySelector('#next');
+const progress=document.querySelector('progress'), count=document.querySelector('#count');
+const stored=JSON.parse(localStorage.getItem(key) || (packet ? '{}' : '[]'));
+const savedRows=packet ? stored.annotations || [] : stored;
+const prior=new Map(savedRows.map(r=>[packet ? r.claim_id : r.evidence_id, r]));
+person.value=(packet ? stored.reviewer : savedRows[0]?.reviewer) || '';
+{% if group is defined %}
+if(expectedReviewer){
+  person.value=expectedReviewer;
+  person.readOnly=true;
+}
+{% endif %}
+const entries=articles.map((el,i)=>{
+  const id=packet ? el.dataset.key : el.dataset.id;
+  const select=el.querySelector('select'), quote=el.querySelector('.quote'), reason=el.querySelector('.reason');
+  const location=el.querySelector('.location'), saved=prior.get(id);
+  if(saved){
+    select.value=packet ? saved.verdict : saved.citation_intent;
+    if(packet) location.value=saved.location;
+    quote.value=saved.quote;
+    reason.value=saved.reason;
+  }
+  const fields=packet ? [select,location,quote,reason] : [select,quote,reason];
+  const sources=Array.from(el.querySelectorAll('.source'));
+  return {id,el,i,select,location,quote,reason,fields,sources,copy:el.querySelector('.copy'),
+    selection:el.querySelector('.selection'),badge:el.querySelector('.badge'),
+    note:el.querySelector('.quote-status'),summary:el.querySelector('.summary')};
+});
+if(new Set(entries.map(e=>e.id)).size!==entries.length) throw new Error('本批次存在重复编号');
+let active=0, selected='', selectedLocation='';
+const separate=/\n\s*\n/;
+function validate(e) {
+  const optional=packet && e.select.value==='undetermined';
+  e.quote.required=!optional;
+  const quote=e.quote.value.trim();
+  e.quote.setCustomValidity(separate.test(quote) ? '请保留同一段落中的连续原文' : '');
+  e.outside=quote && !e.sources.some(source=>source.textContent.includes(quote));
+  {% if group is defined %}
+  if(e.outside) e.quote.setCustomValidity('请选择本页存档段落中的连续原文。');
+  else if(packet && quote && e.location.value && !e.sources.some(source=>
+      source.dataset.location===e.location.value && source.textContent.includes(quote))){
+    e.quote.setCustomValidity('短引与来源位置不符，请选取原文并点击“填入短引”。');
+  }
+  {% endif %}
+  e.note.textContent=!quote ? (optional ? '无法判定时可留空' : '请保留引文原有的标点与空格')
+    : !e.quote.validity.valid ? e.quote.validationMessage
+    : e.outside ? '当前段落未找到这段短引，请到所读版本中核对原文。' : '已在当前段落中逐字匹配';
+  e.missing=e.fields.filter(f=>!f.validity.valid||(f.required&&!f.value.trim()));
+  for(const field of e.fields) if(!e.missing.includes(field)) field.removeAttribute('aria-invalid');
+  e.el.dataset.done=String(!e.missing.length);
+  e.badge.textContent=e.missing.length ? '待完成' : '已填写';
+  e.summary.textContent=e.missing.length ? '还有 '+e.missing.length+' 项需要检查' : '本条已填写';
+  position.options[e.i].text=titles[e.i]+' · '+e.badge.textContent;
+}
+function payload(){
+  const reviewer=person.value.trim();
+  const annotations=entries.map(e=>{
+    const quote=e.quote.value.trim(), reason=e.reason.value.trim();
+    if(packet) return {claim_id:e.id,source_url:e.el.dataset.source,verdict:e.select.value,location:e.location.value.trim(),quote,reason};
+    return {evidence_id:e.id,reviewer,citation_intent:e.select.value,quote,reason};
+  });
+  return packet ? {task:'semantic_support',source:'human',reviewer,sample_id:sample,packet_id:packet,annotations}
+    : {source:'human',sample_id:sample,annotations};
+}
+function refresh(){
+  const left=entries.filter(e=>e.missing.length).length;
+  const outside=entries.filter(e=>e.outside).length;
+  progress.value=entries.length-left;
+  count.textContent='已填写 '+progress.value+' / '+entries.length;
+  next.disabled=!left;
+  attest.disabled=!!left || !person.value.trim();
+  save.disabled=attest.disabled || !attest.checked;
+  feedback.textContent=left ? '还有 '+left+' 条未完成。点击“检查填写”定位缺项。'
+    : !person.value.trim() ? '请填写复核人姓名。'
+    : !attest.checked ? '请确认已逐条独立核对。' : '检查通过，可导出 JSON 文件。';
+  if(outside) feedback.textContent+=' 其中 '+outside+' 条短引来自所示段落以外，{{ "请重新选取本页原文" if group is defined else "请在全文中核对" }}。';
+}
+function persist(){
+  const data=payload();
+  localStorage.setItem(key,JSON.stringify(packet ? data : data.annotations));
+  document.querySelector('#stored').textContent='已保存在当前浏览器';
+}
+function selectText(text='',location=''){
+  const e=entries[active];
+  selected=text;
+  selectedLocation=location;
+  e.copy.disabled=!text;
+  e.copy.textContent=e.quote.value.trim() && text ? '替换短引' : '填入短引';
+  e.selection.textContent=text ? '已选取 '+text.length+' 个字符' : '请在同一段落内选取原文';
+}
+function reveal(i,move=true){
+  selectText();
+  active=i;
+  entries.forEach(e=>e.el.hidden=e.i!==i);
+  position.selectedIndex=i;
+  prev.disabled=!i;
+  forward.disabled=i===entries.length-1;
+  if(move){
+    entries[i].el.focus({preventScroll:true});
+    document.querySelector('header').scrollIntoView({block:'start'});
+  }
+}
+function checkEntry(e){
+  reveal(e.i);
+  for(const field of e.missing) field.setAttribute('aria-invalid','true');
+  const field=e.missing[0];
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'center'});
+}
+function check(){
+  entries.forEach(validate);
+  refresh();
+  const missing=entries.find(e=>e.missing.length);
+  if(missing) checkEntry(missing);
+  else if(!person.value.trim()) person.focus();
+  else if(!attest.checked) attest.focus();
+  else save.focus();
+  return !save.disabled;
+}
+document.addEventListener('selectionchange',()=>{
+  const selection=window.getSelection();
+  if(!selection.rangeCount || selection.isCollapsed) return;
+  const range=selection.getRangeAt(0), e=entries[active];
+  const source=e.sources.find(node=>node.contains(range.startContainer)&&node.contains(range.endContainer));
+  const text=range.toString().trim();
+  if(source && !separate.test(text) && source.textContent.includes(text)) selectText(text,source.dataset.location);
+  else selectText();
+});
+for(const e of entries){
+  e.copy.onclick=()=>{
+    if(!selected || active!==e.i) return;
+    e.quote.value=selected;
+    if(packet && selectedLocation) e.location.value=selectedLocation;
+    const message=packet && selectedLocation ? '已填入短引和来源位置' : '短引已填入';
+    selectText();
+    window.getSelection().removeAllRanges();
+    e.quote.dispatchEvent(new Event('input',{bubbles:true}));
+    e.selection.textContent=message;
+    e.quote.focus();
+  };
+  e.el.querySelector('.advance').onclick=()=>{
+    if(e.missing.length) return checkEntry(e);
+    if(!next.disabled) return next.click();
+    save.closest('footer').scrollIntoView({block:'center'});
+    check();
+  };
+}
+document.addEventListener('input',event=>{
+  if(event.target===position) return;
+  if(event.target!==attest) attest.checked=false;
+  const e=entries[active];
+  if(e.el.contains(event.target)) validate(e);
+  if(event.target===e.quote) selectText();
+  refresh();
+  persist();
+});
+position.onchange=()=>reveal(position.selectedIndex);
+prev.onclick=()=>reveal(active-1);
+forward.onclick=()=>reveal(active+1);
+next.onclick=()=>{
+  const pending=entries.slice(active+1).concat(entries.slice(0,active+1)).find(e=>e.missing.length);
+  if(pending) reveal(pending.i);
+};
+document.querySelector('#check').onclick=check;
+save.onclick=()=>{
+  if(!check()) return;
+  const link=document.createElement('a');
+  {% if group is defined %}
+  const result={assignment_id:assignment.assignment_id,review:payload()};
+  if(packet) result.classification_sha256=classificationHash;
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+  link.download='reviewer_'+assignment.number+'_'+(packet ? 'semantic_' : 'human_')+assignment.assignment_id.slice(0,12)+'.json';
+  {% else %}
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'}));
+  link.download=(packet ? 'semantic_' : 'human_')+(packet || sample).slice(0,12)+'.json';
+  {% endif %}
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+entries.forEach(validate);
+refresh();
+reveal(entries.find(e=>e.missing.length)?.i || 0,false);
+{% if group is defined %}
+}
+{% if semantic %}
+const input=document.querySelector('#classification');
+input.onchange=async()=>{
+  const file=input.files[0];
+  if(!file) return;
+  input.disabled=true;
+  const message=document.querySelector('#handoff-message');
+  try {
+    const bytes=await file.arrayBuffer();
+    const data=JSON.parse(new TextDecoder().decode(bytes));
+    const review=data?.review;
+    if(data?.assignment_id!==assignment.assignment_id || review?.source!=='human' ||
+       review.sample_id!==sample || review.task || !Array.isArray(review.annotations)){
+      throw new Error('请导入本份分工对应的人工分类文件。');
+    }
+    const rows=review.annotations, ids=new Set(rows.map(r=>r.evidence_id));
+    const reviewer=rows[0]?.reviewer?.trim();
+    if(rows.length!==assignment.papers.length || !assignment.papers.every(id=>ids.has(id)) ||
+       !reviewer || (assignment.reviewer && reviewer!==assignment.reviewer) ||
+       !rows.every(r=>r.reviewer===reviewer && r.quote?.trim() && r.citation_intent && r.reason?.trim())){
+      throw new Error('论文编号、填写内容或复核人不符合本份分工。');
+    }
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+      b=>b.toString(16).padStart(2,'0')).join('');
+    startReview(reviewer,hash);
+    document.querySelector('#handoff').hidden=true;
+    document.querySelector('#review-board').hidden=false;
+  } catch(error){
+    message.textContent=error instanceof SyntaxError ? '请选择有效的 JSON 文件。' : error.message;
+    message.dataset.warning='';
+    input.value='';
+    input.disabled=false;
+  }
+};
+{% else %}
+startReview(assignment.reviewer,null);
+{% endif %}
+{% endif %}
+</script>
+{% else %}<p>本批次没有需要复核的记录。</p>{% endif %}
+</body>
+</html>

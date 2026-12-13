@@ -1,0 +1,72 @@
+.citation-funnel { container-type: inline-size; }
+.citation-motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.citation-motion:hover { color: var(--status-active); background: var(--highlight-bg); }
+.citation-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  margin-top: 14px;
+  gap: 20px 28px;
+}
+.citation-columns figure {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 8px;
+  min-width: 0;
+}
+.citation-columns figcaption {
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.citation-columns figcaption span {
+  display: inline-block;
+  background: var(--highlight-bg);
+  color: var(--status-active);
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-right: 7px;
+  font-size: 11px;
+}
+.citation-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 206px) minmax(102px, 132px);
+  justify-content: center;
+  gap: 10px;
+}
+.citation-chart svg { width: 100%; height: 144px; }
+.citation-chart dl > div {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.citation-chart dd {
+  color: var(--text-primary);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.citation-chart dl > div:last-child dd { color: var(--status-emerald); }
+.citation-current {
+  stroke-dasharray: 6 44;
+  opacity: .68;
+  animation: citation-flow linear infinite;
+}
+@keyframes citation-flow { to { stroke-dashoffset: -100; } }
+.citation-funnel[data-still="true"] .citation-current { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce), print {
+  .citation-motion, .citation-current { display: none; }
+}

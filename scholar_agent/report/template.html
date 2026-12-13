@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }}</title>
+  <style>{{ css|safe }}</style>
+</head>
+<body>
+{% set q = result.query %}
+{% set c = result.coverage %}
+{% set papers = result.representative_papers %}
+{% set positive = records|selectattr('include_in_positive_summary')|list %}
+{% set valid = records|selectattr('valid_citation')|list %}
+{% set pending = records|length - valid|length %}
+{% set credentials = valid|map(attribute='verified_scholars')|sum(start=[])|unique(attribute='name')|list %}
+{% set ids = records|map(attribute='evidence_id')|list %}
+{% set work_ids = papers|map(attribute='paper_id')|list %}
+{% set versions = {'ARXIV_PREPRINT':'arXiv 预印本', 'OA_PDF':'开放全文', 'UNAVAILABLE':'未取得全文'} %}
+{% set status = {'UNAVAILABLE':'无全文，用途未知', 'PARSE_FAILED':'全文解析失败', 'ANCHOR_MISSING':'未定位引用', 'ANALYSIS_FAILED':'用途判定未完成'} %}
+{% set intents = [('METHOD_ADOPTION','方法采用'),('METHOD_EXTENSION','方法扩展'),('POSITIVE_EVALUATION','明确正面评价'),('DATA_RESOURCE_REUSE','资源复用'),('BASELINE_COMPARISON','基线对比或局限性讨论'),('BACKGROUND_MENTION','背景提及')] %}
+{% macro link(url, text) -%}
+  {%- if url and url.startswith(('https://', 'http://')) -%}
+    <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ text }}</a>
+  {%- else -%}{{ text }}{%- endif -%}
+{%- endmacro %}
+{% macro ref(key) -%}
+  {%- if key in ids -%}<a class="ref" href="#{{ key }}">{{ key }}</a>
+  {%- elif key in work_ids -%}<span class="ref paper-key">{{ 'P%02d'|format(work_ids.index(key)+1) }}</span>
+  {%- else -%}{{ key }}{%- endif -%}
+{%- endmacro %}
+{% macro percent(rate) -%}{{ '%.1f%%'|format(100 * rate) if rate is not none else '—' }}{%- endmacro %}
+{% macro heading(no, text) -%}<h2><small>{{ no }}</small>{{ text }}</h2>{%- endmacro %}
+{% macro timeline(steps) %}
+  <ol class="timeline">
+  {% for t in steps %}
+    <li><details>
+      <summary><time datetime="{{ t.timestamp }}">{{ t.timestamp[11:19] }}</time><b>{{ t.step }}</b><span>{{ t.outcome }}</span></summary>
+      <dl><dt>触发条件</dt><dd>{{ t.trigger }}</dd><dt>采取行动</dt><dd>{{ t.action }}</dd><dt>判断依据</dt><dd>{{ t.reason|replace('=False','为否')|replace('=True','为是') if t.step=='候选排序' else t.reason }}</dd></dl>
+    </details></li>
+  {% endfor %}
+  </ol>
+{% endmacro %}
+<header class="mast">
+  <a href="#" class="brand" aria-label="TraceCite 回到开头">
+    <img src="{{ logo_uri }}" alt="TraceCite Logo" width="32" height="32">TraceCite
+  </a>
+  <nav aria-label="章节" class="controls">
+    <button data-go="results">研究结论</button><button data-go="works">引用关系</button>
+    <button data-go="process">核查过程</button>{% if result.verified_projects %}<button data-go="ecosystem">开源生态</button>{% endif %}{% if evaluation %}<button data-go="evaluation">评测</button>{% endif %}
+    <button data-go="index">证据索引</button>
+  </nav>
+  <button class="print controls" type="button">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM16 10.5h2"/>
+    </svg>打印报告
+  </button>
+</header>
+<main>
+  <section class="cover" aria-label="调研范围">
+    <div class="eyebrow"><span>学术影响力调研</span><span>{{ q.year_from }} – {{ q.year_to }}</span></div>
+    <h1>{{ scholar_name }}<span>{{ '独立验证集' if q.candidate_ids else '后续引用报告' }}</span></h1>
+    <p class="affiliation">{% if q.name not in scholar_name %}{{ q.name }} · {% endif %}{{ q.affiliation }}
+      {% if q.orcid %} · {{ link('https://orcid.org/' ~ q.orcid, 'ORCID ' ~ q.orcid) }}{% endif %}</p>
+    <div class="numbers">
+      {% for value, label in [(papers|length,'入选代表作'), (valid|length,'有效引用关系'), (result.distinct_citing_papers,'独立引用论文'), (result.distinct_positive_papers,'正向引用论文')] %}
+        <div><strong>{{ value }}</strong><span>{{ label }}</span></div>
+      {% endfor %}
+    </div>
+    {% if positive %}
+      <div class="answer">{% for p in papers %}
+        {% set support = positive|selectattr('target_paper_id','equalto',p.paper_id)|list %}
+        {% if support %}<p><b>{{ p.title.partition(':')[0] }}</b><span>
+          {% for code, phrase in [('METHOD_EXTENSION','扩展了原方法'),('METHOD_ADOPTION','采用了其中的技术'),('POSITIVE_EVALUATION','给出了正面评价')] %}
+            {% set group = support|selectattr('citation_intent','equalto',code)|list %}
+            {% if group %}{% for r in group %}{{ r.citing_paper_title.partition(':')[0] }} {{ ref(r.evidence_id) }}{% if not loop.last %}、{% endif %}{% endfor %} {{ phrase }}。{% endif %}
+          {% endfor %}</span></p>
+        {% endif %}
+      {% endfor %}</div>
+    {% endif %}
+  </section>
+
+  <section data-section="results">
+    {{ heading('01','哪些技术被沿用，哪些评价有原文支持') }}
+    {% for p in papers %}
+      {% set group = records|selectattr('target_paper_id','equalto',p.paper_id)|list %}
+      {% set checked = group|selectattr('valid_citation')|list %}
+      {% set supported = checked|selectattr('include_in_positive_summary')|list %}
+      {% set waiting = group|rejectattr('valid_citation')|list %}
+      <div class="study">
+        <h3><span class="work-meta">{{ ref(p.paper_id) }}</span>{{ p.title.partition(':')[0] }} · {{ p.year or '年份待核实' }}</h3>
+        <p class="note">已分类 {{ checked|length }} 条，{{ supported|length }} 条有正向证据{% if waiting %}，另有 {{ waiting|length }} 条待核查{% endif %}。</p>
+        {% for r in supported %}
+          <article class="reading">
+            <p class="byline">{{ ref(r.evidence_id) }}<b>{{ labels[r.citation_intent] }}</b> · {{ link(r.citing_paper_url,r.citing_paper_title.partition(':')[0]) }}
+            {% if r.citing_authors %} · {{ r.citing_authors[0].name }}{% if r.citing_authors|length > 1 %} 等{% endif %}{% endif %}，{{ r.citing_paper_year or '年份待查' }}</p>
+            <p>{% for paragraph in result.review_analysis.split('\n\n') if ('\n[' ~ r.evidence_id ~ '] ') in paragraph %}{{ paragraph.split('\n[')[0] }}{% else %}{{ r.rationale }}{% endfor %}</p>
+            <p class="short" lang="en">“{{ r.verbatim_quote }}”</p>
+            <small>{{ link(r.citing_paper_url, r.section_location) }} · {{ versions.get(r.version_read, r.version_read) }}
+              {% for person in r.verified_scholars %} · {{ person.role }} {{ link(person.source_url,person.name) }}（{{ person.credential }}）{% endfor %}
+            </small>
+          </article>
+        {% else %}
+          {% set names = checked|selectattr('verbatim_quote','string')|sort(attribute='verbatim_quote') %}
+          {% set example = namespace(record=none) %}
+          {% for r in names if p.title.partition(':')[0]|lower in r.verbatim_quote|lower %}
+            {% if not example.record or r.verbatim_quote|length < example.record.verbatim_quote|length %}{% set example.record=r %}{% endif %}
+          {% endfor %}
+          {% set r = example.record or checked|first|default(none) %}
+          {% if r %}
+          <article class="reading waiting">
+            <p class="byline">{{ ref(r.evidence_id) }}<b>{{ labels[r.citation_intent] }}</b> · {{ link(r.citing_paper_url,r.citing_paper_title.partition(':')[0]) }}</p>
+            <p>{{ r.rationale }} 本次已分类的 {{ checked|length }} 条引用中，{% for code,label in intents if checked|selectattr('citation_intent','equalto',code)|list|length %}{{ label }} {{ checked|selectattr('citation_intent','equalto',code)|list|length }} 条{% if not loop.last %}，{% endif %}{% endfor %}，尚未核实方法采用、扩展或明确正面评价。</p>
+            <p class="short" lang="en">“{{ r.verbatim_quote }}”</p>
+            <small>{{ link(r.citing_paper_url,r.section_location) }}</small>
+          </article>
+          {% else %}<p>本轮未取得可判定引用用途的原文证据。</p>{% endif %}
+        {% endfor %}
+        {% if waiting %}<p class="note">尚未计入结论的记录包括 {% for r in waiting %}{{ ref(r.evidence_id) }} {{ status[r.check_status] }}{% if not loop.last %}，{% endif %}{% endfor %}。</p>{% endif %}
+      </div>
+    {% endfor %}
+    {% if result.review_analysis.startswith('模型终审未完成') %}<p class="note">{{ result.review_analysis }}</p>{% endif %}
+  </section>
+
+  <section data-section="works">
+    {{ heading('02','选取范围、引用关系与署名核验') }}
+    <p>从 {{ c.total_publications }} 条发表记录中按“{{ q.rep_selection_rule.value }}”选取 {{ papers|length }} 篇代表作{% if q.title_terms %}，限定标题含 {{ q.title_terms|join(' 或 ') }}{% endif %}。{% if q.later_years_only %}只考察代表作发表之后年份的引用。{% endif %}排除作者团队内部引用 {{ c.internal_citations_excluded }} 条，按“{{ q.cite_selection_rule.value }}”的顺序查阅全文。</p>
+    <p class="scope">来源范围 · {{ q.sources|map(attribute='value')|join('、') }}{% for a in result.resolved_authors if a.accepted %} · {{ a.source }} {{ a.author_id }}{% endfor %}</p>
+    <div class="split">
+      <figure class="chart">
+        <figcaption>后续引用筛选</figcaption>
+        {% set stages = [('原始候选',c.candidate_citations_raw),('去重后候选',c.candidate_citations_deduped),('实际核查',records|length),('完成分类',valid|length),('正向证据',positive|length)] %}
+        {% set peak = [1, stages|map(attribute=1)|max]|max %}
+        {% for label, count in stages %}
+          <div class="stage"><span>{{ label }}</span><div class="rail"><i style="width:{{ 100 * count / peak }}%"></i></div><b>{{ count }}</b></div>
+        {% endfor %}
+      </figure>
+      <figure class="chart">
+        <figcaption>正文中的引用用途</figcaption>
+        <div class="segments" aria-hidden="true">{% for code, label in intents %}{% set n = valid|selectattr('citation_intent','equalto',code)|list|length %}<i style="flex:{{ n }}"></i>{% endfor %}</div>
+        <div class="legend">{% for code, label in intents %}
+          <button type="button" data-kind="{{ code }}"><i></i>{{ label }}<b>{{ valid|selectattr('citation_intent','equalto',code)|list|length }}</b></button>
+        {% endfor %}</div>
+      </figure>
+    </div>
+    <p class="note">正文解析成功 {{ c.fulltext_fetched }} 条，尚有 {{ pending }} 条未完成核查。同一篇后续论文可引用多篇代表作，统计独立论文时只计一次。</p>
+    <h3 class="subhead">代表作与引用论文的第一作者</h3>
+    {% for p in papers %}
+      {% set matches = records|selectattr('target_paper_id','equalto',p.paper_id)|list %}
+      {% set shown = matches|selectattr('include_in_positive_summary')|list %}
+      <article class="work">
+        <div>
+          <p class="work-meta">{{ ref(p.paper_id) }} {{ p.year or '年份待查' }} · 总被引 {{ p.cited_by_count }}</p>
+          <h3>{{ link(('https://doi.org/' ~ p.doi) if p.doi else p.landing_url, p.title) }}</h3>
+          <p class="note">有效引用 {{ matches|selectattr('valid_citation')|list|length }} 条 · 正向 {{ shown|length }} 条</p>
+          <button class="text-button controls" data-paper="{{ p.paper_id }}">查看全部 {{ matches|length }} 条记录</button>
+        </div>
+        <div class="branches">
+        {% for r in shown %}
+          <div class="branch">{{ ref(r.evidence_id) }}<div><b>{{ r.citing_authors[0].name if r.citing_authors else r.citing_paper_title }}</b><small>{{ r.citing_authors[0].affiliation if r.citing_authors and r.citing_authors[0].affiliation else r.citing_paper_title.partition(':')[0] }} · {{ labels[r.citation_intent] }}</small></div></div>
+        {% else %}
+          <p class="note">本轮尚未核实正向引用。</p>
+        {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+    {% if credentials %}
+      <h3 class="subhead">引用作者的公开头衔</h3>
+      <p class="note">头衔来源用于核对作者身份。合著论文中的评价归属于论文作者集体。</p>
+      <div class="profiles">
+        {% for person in credentials %}
+          <article>
+            <div class="profile-head">
+              <b>{{ person.name }}</b>
+              <span class="credential-badge">{{ link(person.source_url, person.credential) }}</span>
+            </div>
+            <p class="profile-affil">{{ person.affiliation }}</p>
+            <div class="profile-roles">{% for r in valid %}{% for author in r.verified_scholars if author.name == person.name %}<span class="profile-role">{{ ref(r.evidence_id) }}<em>{{ author.role }}</em></span>{% endfor %}{% endfor %}</div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section data-section="process">
+    {{ heading('03','哪些证据改变了核查路径') }}
+    {% for t in decisions if t.step == '追踪引用线索' %}
+      {% set row = records|selectattr('evidence_id','equalto',t.outcome)|first %}
+      <article class="case">
+        <b>从 {{ ref(t.trigger) }} 追踪至 {{ ref(t.outcome) }} · {{ row.citing_paper_title.partition(':')[0] }}</b>
+        <p>{{ t.reason }}。核查结果为{{ labels[row.citation_intent] if row.valid_citation else status[row.check_status] }}。</p>
+      </article>
+    {% endfor %}
+    {% for t in decisions if t.step == '结束追加核查' %}<p class="scope">{{ t.outcome }}。{{ t.reason }}。</p>{% endfor %}
+    {% if result.reuse and result.reuse.model_routes %}
+      {% set efforts = {'low':'低','medium':'中','high':'高','xhigh':'极高','minimal':'极低','none':'关闭'} %}
+      <div class="model-grid">
+        {% for k, label in [('audit','引用初审'),('verification','正向复核'),('credentials','学者线索'),('report','报告终审')] %}
+          {% set route = result.reuse.model_routes[k] %}
+          {% set parts = route.rsplit('/', 1) %}
+          {% set model_name = parts[0] %}
+          {% set effort = parts[1] if parts|length > 1 else '' %}
+          {% set calls = result.reuse.stage_calls.get(k) %}
+          <div class="model-stage" title="{{ route }}">
+            <img src="{{ model_logo_uri }}" alt="" width="24" height="24">
+            <div style="flex:1">
+              <span class="model-task">{{ label }}{% if effort %}<em>{{ effort }}</em>{% endif %}</span>
+              <strong class="model-name">{{ model_name }}</strong>
+            </div>
+            {% if calls is not none %}<span class="model-calls">{{ calls }}</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if q.model_budget %}<p>本次模型请求上限为 {{ q.model_budget }} 次。{% if result.reuse and result.reuse.budget_limited %}额度用尽后停止新的模型调用，未完成的核查保留在证据索引。{% endif %}</p>{% endif %}
+    {% if q.candidate_ids %}<p>本次验证仅在预先登记的未读候选中抽样。已按题名与论文编号排除已审读文献和重复版本。</p>{% endif %}
+    {% if result.reuse %}<p class="scope">{{ '离线复核' if result.reuse.offline else '在线调研' }} · 复用 {{ result.reuse.reused_records }} 条已分类引用 · 模型请求 {{ result.reuse.model_calls }} 次 · 核查用时 {{ '%.3f'|format(result.reuse.elapsed_ms / 1000) }} 秒 · 资料日期 {{ result.reuse.prepared_at[:10] }}</p>{% endif %}
+    {% for t in decisions if t.step == '同名消歧' %}
+      <article class="case"><b>{{ t.step }}</b><p>{{ t.trigger }}。{{ t.action }}，{{ t.outcome }}。</p></article>
+    {% endfor %}
+    {% set examples = namespace(seen=[]) %}
+    {% for r in positive + (records|rejectattr('include_in_positive_summary')|list) %}
+      {% for t in r.decision_trace if t.step in ['上下文扩展','引文分析故障隔离','停机边界'] and t.step not in examples.seen %}
+        {% set examples.seen = examples.seen + [t.step] %}
+        <article class="case">
+          <b>{{ ref(r.evidence_id) }} {{ {'上下文扩展':'扩展阅读','引文分析故障隔离':'保留疑点','停机边界':'停止推断'}[t.step] }}</b>
+          <p>{% if t.step == '上下文扩展' %}
+            {{ t.trigger }}，{{ t.action }}。{{ t.outcome }}{% if r.valid_citation %}，结合段落判定为{{ labels[r.citation_intent] }}{% endif %}。
+          {% elif t.step == '引文分析故障隔离' %}
+            {% for v in r.decision_trace if v.step=='正向证据复核' %}初审为{{ labels.get(v.trigger.partition('：')[0].split()[-1],'正向引用') }}，独立复核为{{ labels.get(v.outcome.partition('：')[0].split()[-1],'待核实') }}。{% else %}{{ t.trigger }}。{% endfor %}
+            系统保留引用位置，将该记录列为待核查。
+          {% else %}
+            尝试获取全文 {{ r.decision_trace|selectattr('step','equalto','全文获取')|list|length }} 次。{{ t.trigger }}，引用用途仍然未知。
+          {% endif %}</p>
+        </article>
+      {% endfor %}
+    {% endfor %}
+    {% if decisions %}<details class="fold screen"><summary>查看全部 {{ decisions|length }} 次决策</summary>{{ timeline(decisions) }}</details>{% endif %}
+  </section>
+  {% if result.verified_projects %}
+  <section data-section="ecosystem">
+    {{ heading('04','代表作团队的开源成果与外部应用') }}
+    {% set types = {'repository':'代码仓库', 'model':'模型', 'dataset':'数据集'} %}
+    {% set platforms = {'github':'GitHub', 'huggingface':'Hugging Face'} %}
+    {% set catalog = namespace(rows=[]) %}
+    {% for repo in result.verified_projects %}
+      {% set origins = repo.source_papers if repo.discovery == 'paper' else [] %}
+      {% set direct = origins|select('in',work_ids)|list %}
+      {% set citations = origins|select('in',ids)|list %}
+      {% set catalog.rows = catalog.rows + [dict(repo=repo, direct=direct, citations=citations, works=repo.related_paper_ids)] %}
+    {% endfor %}
+    {% set projects = catalog.rows %}
+    {% macro project_sources(item) -%}
+      {% for key in item.direct %}
+        {% set work = papers[work_ids.index(key)] %}
+        {{ link(work.oa_pdf_url or work.landing_url,'P%02d'|format(work_ids.index(key)+1)) }}
+      {% endfor %}
+      {% for key in item.citations %}{{ ref(key) }} {% endfor %}
+    {%- endmacro %}
+    {% macro project_numbers(repo) -%}
+      {% if repo.platform == 'github' %}
+        <span class="stat-badge stat-star"><span class="stat-k"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>Star</span><b class="stat-v">{{ '{:,}'.format(repo.stars) }}</b></span>
+        <span class="stat-badge stat-fork"><span class="stat-k"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg>Fork</span><b class="stat-v">{{ '{:,}'.format(repo.forks) }}</b></span>
+      {% else %}
+        <span class="stat-badge stat-dl"><span class="stat-k"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"/></svg>近 30 天下载</span><b class="stat-v">{{ '{:,}'.format(repo.downloads) }}</b></span>
+        <span class="stat-badge stat-like"><span class="stat-k"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002ZM4.25 2.5c-1.336 0-2.75 1.164-2.75 3 0 2.15 1.58 4.144 3.365 5.682A20.58 20.58 0 0 0 8 13.393a20.58 20.58 0 0 0 3.135-2.211C12.92 9.644 14.5 7.65 14.5 5.5c0-1.836-1.414-3-2.75-3-1.373 0-2.609.986-3.029 2.456a.749.749 0 0 1-1.442 0C6.859 3.486 5.623 2.5 4.25 2.5Z"/></svg>点赞</span><b class="stat-v">{{ '{:,}'.format(repo.likes) }}</b></span>
+      {% endif %}
+    {%- endmacro %}
+    <p class="project-counts">
+      {% for label in ['团队成果','衍生项目','外部采用'] %}<span>{{ label }} <b>{{ projects|selectattr('repo.attribution','equalto',label)|list|length }}</b> 项</span>{% endfor %}
+    </p>
+    <div class="project-print">
+      <table>
+        <thead><tr><th>项目与归属</th><th>代表作与核查依据</th><th>平台指标</th><th>查询日期</th></tr></thead>
+        <tbody>
+        {% for label in ['团队成果','衍生项目','外部采用'] %}
+          {% for item in projects|selectattr('repo.attribution','equalto',label) %}
+            <tr><td>{{ label }} · {{ platforms[item.repo.platform] }} · {{ link(item.repo.url,item.repo.name) }}</td>
+            <td>{% for key in item.works %}{{ ref(key) }} {% endfor %}{{ link(item.repo.attribution_source,item.repo.match_basis) }}</td>
+            <td>{{ project_numbers(item.repo) }}</td><td>{{ item.repo.checked_at[:10] }}</td></tr>
+          {% endfor %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="screen project-browser">
+      <form class="controls project-filters" aria-label="筛选开源资源">
+        <label class="project-wide">项目名称<input name="project" type="text" role="searchbox" placeholder="输入组织名或项目名"></label>
+        <label>平台<select name="platform"><option value="">全部平台</option>
+          {% for key,label in platforms.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select></label>
+        <label>资源类型<select name="resource"><option value="">全部类型</option>
+          {% for key,label in types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select></label>
+        <label class="project-wide">关联代表作<select name="target"><option value="">全部代表作</option>
+          {% for p in papers %}<option value="{{ p.paper_id }}">{{ 'P%02d'|format(loop.index) }} · {{ p.title }}</option>{% endfor %}
+        </select></label>
+        <label>来源<select name="origin"><option value="">全部来源</option><option value="paper">论文原文</option>
+          <option value="direct">代表作原文</option><option value="citing">后续论文原文</option><option value="search">平台检索线索</option>
+        </select></label>
+        <label>衍生模型<select name="derived"><option value="">全部资源</option><option value="found">已检索到</option>
+          <option value="partial">仅列部分结果</option><option value="empty">已查询未检索到</option><option value="unchecked">尚未查询</option>
+        </select></label>
+        <label>最低指标<select name="metric"><option value="stars">GitHub Star</option><option value="downloads">近 30 天下载量</option></select></label>
+        <label>最低数值<input name="minimum" type="number" min="0" step="1" placeholder="不限" inputmode="numeric"></label>
+        <label>成果归属<select name="attribution"><option value="">全部归属</option>
+          {% for label in ['团队成果','衍生项目','外部采用'] %}<option>{{ label }}</option>{% endfor %}
+        </select></label>
+        <label>排序<select name="order"><option value="">团队成果优先</option><option value="stars">Star 从高到低</option>
+          <option value="forks">Fork 从高到低</option><option value="downloads">下载量从高到低</option>
+          <option value="likes">点赞从高到低</option><option value="derivatives">已列衍生模型数</option>
+          <option value="date">最近查询优先</option><option value="name">项目名称 A–Z</option>
+        </select></label>
+        <button type="button" class="project-clear">清除筛选</button>
+      </form>
+      <div class="project-pages pager controls">
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="button" class="project-prev" aria-label="上一页开源资源">上一页</button>
+        <button type="button" class="project-next" aria-label="下一页开源资源">下一页</button>
+      </div>
+      <div class="project-items">
+        {% for item in projects %}
+          {% set repo = item.repo %}
+          {% set derived = 'partial' if repo.derivatives_truncated else 'found' if repo.derivatives else 'empty' if repo.derivatives_checked else 'unchecked' %}
+          <article class="project" data-name="{{ repo.name }}" data-platform="{{ repo.platform }}" data-resource="{{ repo.resource_type }}"
+            data-targets="{{ item.works|tojson|forceescape }}" data-date="{{ repo.checked_at }}" data-attribution="{{ repo.attribution }}"
+            data-origin="{{ repo.discovery }}{% if item.direct %} direct{% endif %}{% if item.citations %} citing{% endif %}"
+            {% if repo.platform == 'github' %}
+            data-stars="{{ repo.stars }}" data-forks="{{ repo.forks }}"
+            {% else %}
+            data-downloads="{{ repo.downloads }}" data-likes="{{ repo.likes }}"
+            {% endif %}
+            {% if repo.resource_type == 'model' %}
+            data-derived="{{ derived }}"{% if derived != 'unchecked' %} data-derivatives="{{ repo.derivatives|length }}"{% endif %}
+            {% endif %}>
+            <div>
+              <h3>{{ repo.attribution }} · {{ link(repo.url,repo.name) }}</h3>
+              <small>{{ platforms[repo.platform] }} · {{ types[repo.resource_type] }} · {{ repo.checked_at[:10] }}</small>
+              {% if repo.discovery == 'search' %}<strong class="project-lead">平台检索</strong>
+              {% elif item.direct or item.citations %}<span class="project-origin">原文链接出处 {{ project_sources(item) }}</span>{% endif %}
+              {% if item.works %}<span class="project-origin">关联代表作 {% for key in item.works %}{{ ref(key) }} {% endfor %}</span>{% endif %}
+              <p class="note">{{ repo.match_basis }} · {{ link(repo.attribution_source,'核查来源') }}</p>
+              <details><summary>查看归属依据</summary>{{ repo.attribution_quote }}</details>
+              {% if repo.derivatives %}
+                <details class="derivatives"><summary>已列出 {{ repo.derivatives|length }} 个衍生模型{% if repo.derivatives_truncated %}（部分结果）{% endif %}</summary>
+                  <ul>{% for model in repo.derivatives %}<li>{{ link('https://huggingface.co/' ~ model,model) }}</li>{% endfor %}</ul>
+                </details>
+              {% elif repo.resource_type == 'model' %}<small>{{ '本次未检索到衍生模型' if repo.derivatives_checked else '尚未查询衍生模型' }}</small>{% endif %}
+            </div>
+            <div class="project-numbers">{{ project_numbers(repo) }}</div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+  {% set count = 4 + (1 if result.verified_projects else 0) %}
+  {% if evaluation %}
+  {% set source = evaluation.source %}
+  {% set ai_semantics = evaluation.semantic_source == 'ai_review' %}
+  {% set metrics = evaluation.metrics %}
+  <section data-section="evaluation">
+    {{ heading('%02d'|format(count),'引用意图评测与消融实验') }}
+    <p>{{ {'human':'人工标注','ai_review':'AI 复核','unlabeled':'尚未标注意图'}[source] }} · {{ metrics.full.n }} 篇样本 · {{ '按存档段落核对' if evaluation.score_scope == 'excerpts' else '按本地全文核对' }} · <span class="note">样本编号 {{ evaluation.sample_id[:12] }}</span></p>
+    {% if evaluation.get("development") %}<p class="note"><b>开发样本</b>　这批论文曾用于改进引用判定规则，复测结果仅反映这些样本上的表现。</p>{% endif %}
+    <div class="metrics">
+    <table>
+      <thead><tr><th>调研方式</th><th>作答 / 拒答</th>{% if source!='unlabeled' %}<th>{{ '意图准确率' if source=='human' else 'AI 一致率' }}</th>{% endif %}<th>引文未匹配率</th><th>{{ 'AI 判为无据' if ai_semantics else '语义幻觉率' }}</th></tr></thead>
+      <tbody>{% for key,name in [('single','单轮问答'),('retrieval','无章节过滤检索'),('full','完整系统')] %}
+        {% set m = metrics[key] %}
+        <tr><td>{{ name }}</td><td>{{ m.answered }} / {{ m.abstentions }}</td>
+          {% if source!='unlabeled' %}<td>{{ percent(m.accuracy if source=='human' else m.ai_agreement) }}<small>{{ m.correct }} / {{ m.n }}</small></td>{% endif %}
+          <td>{{ percent(m.unmatched_quote_rate) }}{% if m.quoted %}<small>{{ m.unsupported }} / {{ m.quoted }}</small>{% endif %}</td>
+          <td>{{ percent(m.ai_unsupported_rate if ai_semantics else m.semantic_hallucination_rate) }}{% if m.semantic_decidable %}<small>{{ m.semantic_unsupported }} / {{ m.semantic_decidable }}</small>{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% if source != 'unlabeled' %}
+      <p>完整系统在 {{ metrics.full.n }} 篇论文中有 {{ metrics.full.correct }} 篇与{{ '人工标注' if source=='human' else ' AI 复核' }}一致。单轮问答只看到题名，拒答 {{ metrics.single.abstentions }} 篇。普通检索按关键词相关性提供前五个段落，拒答 {{ metrics.retrieval.abstentions }} 篇。三种方法均按全部 {{ metrics.full.n }} 篇计算分类结果，拒答也计入分母。</p>
+    {% endif %}
+    {% if evaluation.semantic_source %}
+      <p>在完整系统的 {{ metrics.full.semantic_reviewed }} 条回答中，{{ 'AI' if ai_semantics else '人工' }}核验认为有 {{ metrics.full.semantic_supported }} 条得到原文支持，{{ metrics.full.semantic_unsupported }} 条缺乏支持，另有 {{ metrics.full.semantic_undetermined }} 条无法判定。</p>
+    {% endif %}
+    <p class="note">{% if source=='ai_review' %}人工准确率待独立标注。{% endif %}{% if ai_semantics %}人工语义幻觉率待复核。{% endif %}引文未匹配率只统计提供短引的回答。语义核验的分母只包含可判定的回答，排除拒答与无法判定项。横线表示缺少可评估样本。</p>
+    {% if evaluation.semantic_flags %}
+      <h3 class="subhead">原文能支持哪些判断</h3>
+      {% for key, review in evaluation.semantic_flags|dictsort %}
+        <article class="disagreement">{{ ref(key) }}<div>
+          <b>{{ 'AI' if ai_semantics else '人工' }}复核 · {{ '缺乏支持' if review.verdict=='unsupported' else '无法判定' }}</b>
+          <p>{{ review.reason }}</p>
+          <details class="screen"><summary>核对依据 · {{ review.location }}</summary>
+            <p lang="en">{{ review.quote }}</p>{{ link(review.source_url,'打开引用论文') }}
+          </details>
+        </div></article>
+      {% endfor %}
+    {% endif %}
+    {% if evaluation.disagreements %}
+      <h3 class="subhead">分类分歧 · {{ evaluation.disagreements|length }} 条</h3>
+      {% for d in evaluation.disagreements %}
+        {% set review = d[source] %}
+        <article class="disagreement">{{ ref(d.evidence_id) }}<div>
+          <b>系统 · {{ labels.get(d.system.citation_intent,d.system.citation_intent) }}</b>　{{ '人工' if source=='human' else 'AI' }}复核 · {{ labels.get(review.citation_intent,review.citation_intent) }}
+          <p>{{ review.reason }}</p>
+          {% if review.quote %}<details class="screen"><summary>并排核对两处原文</summary>
+            <div class="split">
+              <div><b>系统选择 · {{ d.section }}</b><p lang="en">{{ d.system.verbatim_quote }}</p><small>{{ d.system.rationale }}</small></div>
+              <div><b>复核选择 · {{ link(d.url, '打开原文') }}</b><p lang="en">{{ review.quote }}</p></div>
+            </div>
+          </details>{% endif %}
+        </div></article>
+      {% endfor %}
+    {% endif %}
+  </section>
+  {% set count = count + 1 %}
+  {% endif %}
+
+  <section data-section="index">
+    {{ heading('%02d'|format(count),'证据索引与未覆盖说明') }}
+    <p class="note">正向证据 {{ positive|length }} 条 · 已核查并过滤 {{ valid|length - positive|length }} 条 · 未完成核查 {{ pending }} 条</p>
+    <div class="toolbar controls">
+      <input type="search" placeholder="检索编号、论文、作者或引文" aria-label="检索证据">
+      <select name="kind" aria-label="引用用途与核查状态">
+        <option value="">全部记录</option><option value="positive">正向证据</option>
+        <option value="filtered">已核查并过滤</option><option value="pending">未完成核查</option>
+        <option value="credential">含头衔核验</option>
+        <optgroup label="引用用途">{% for code, label in intents %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</optgroup>
+        <optgroup label="未完成原因">{% for code, label in status.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</optgroup>
+      </select>
+      <select name="paper" aria-label="限定代表作"><option value="">全部代表作</option>
+        {% for paper in papers %}<option value="{{ paper.paper_id }}">{{ 'P%02d'|format(loop.index) }} · {{ paper.title }}</option>{% endfor %}
+      </select>
+      <button type="button" class="clear">清除筛选</button>
+    </div>
+    <div class="ledger">
+      {% for r in records %}
+        {% set category = 'positive' if r.include_in_positive_summary else ('filtered' if r.valid_citation else 'pending') %}
+        {% set label = labels[r.citation_intent] if r.valid_citation else status[r.check_status] %}
+        {% set version = versions.get(r.version_read,r.version_read) %}
+        <details class="record {{ category }}" id="{{ r.evidence_id }}" data-work="{{ r.target_paper_id }}" data-tags="{{ category }} {{ r.citation_intent.value if r.valid_citation else r.check_status }}{% if r.verified_scholars %} credential{% endif %}"{% if r.include_in_positive_summary %} open{% endif %}>
+          <summary>
+            <span class="number">{{ r.evidence_id }}</span>
+            <div><b>{{ r.citing_paper_title }}</b>
+              <small>{{ ref(r.target_paper_id) }} · {{ r.citing_paper_year or '年份待查' }}{% if r.section_location and r.section_location != 'N/A' %} · {{ r.section_location }}{% endif %} · {{ link(r.citing_paper_url,version or '论文来源') }}</small>
+            </div>
+            <span class="type">{{ label }}</span>
+          </summary>
+          <div class="record-body">
+            <p class="note screen">引用目标 · {{ r.target_paper_title }}</p>
+            {% if r.verbatim_quote %}
+              {% set text = (r.context.expanded_context or r.context.paragraph) if r.context else '' %}
+              {% set parts = text.partition(r.verbatim_quote) %}
+              {% if parts[1] %}<details class="context-toggle screen"><summary>查看引用段落</summary></details>{% endif %}
+              <div class="passage" lang="en"><span>{{ parts[0] if parts[1] else '' }}</span><blockquote>{{ r.verbatim_quote }}</blockquote><span>{{ parts[2] }}</span></div>
+            {% endif %}
+            <p class="screen">{{ r.rationale }}</p>
+            {% if evaluation and r.evidence_id in evaluation.semantic_flags %}
+              <p class="note screen"><b>{{ 'AI' if ai_semantics else '人工' }}复核意见</b>　{{ evaluation.semantic_flags[r.evidence_id].reason }}</p>
+            {% endif %}
+            <div class="screen">
+              {% for a in r.verified_scholars %}
+                <aside><b>{{ a.name }} · {{ a.role }}</b> · {{ a.affiliation }} · {{ link(a.source_url,a.credential) }}<p>{{ a.evidence }}</p>
+                  <small>{{ '独著正文明确评价' if r.personal_evaluation else '仅确认作者署名' }}</small></aside>
+              {% endfor %}
+              {% if r.citing_authors %}
+                <details class="fold"><summary>作者署名与机构 · {{ r.citing_authors|length }} 人</summary>
+                  <ol>{% for author in r.citing_authors %}
+                    <li>{{ author.name }} · {{ {'first':'第一作者','middle':'共同作者','last':'末位作者'}.get(author.position,'署名作者') }}{% if author.is_corresponding %} · 通讯作者{% endif %} · {{ author.affiliation or '机构待核验' }}</li>
+                  {% endfor %}</ol>
+                </details>
+              {% endif %}
+              <details class="fold"><summary>来源与判断过程 · {{ r.decision_trace|length }} 次决策</summary>
+                <dl>
+                  {% if r.context %}<dt>引用标记</dt><dd>{{ r.context.matched_anchor }}</dd><dt>参考条目</dt><dd>{{ r.context.reference_entry }}</dd>{% endif %}
+                  {% if r.document_sha256 %}<dt>PDF 指纹</dt><dd><code>{{ r.document_sha256 }}</code></dd>{% endif %}
+                  {% if r.analysis_method %}<dt>分析方式</dt><dd>{{ r.analysis_method }}</dd>{% endif %}
+                  <dt>核查状态</dt><dd>{{ r.check_status }}</dd>
+                </dl>{{ timeline(r.decision_trace) }}
+              </details>
+            </div>
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+    <div class="pager controls"><output aria-live="polite"></output><button class="prev">上一页</button><button class="next">下一页</button></div>
+  </section>
+</main>
+<footer class="screen"><span>TraceCite · {{ title }}</span><a href="#">回到开头 ↑</a></footer>
+<script>{{ js|safe }}</script>
+</body>
+</html>
