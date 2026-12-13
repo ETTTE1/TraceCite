@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+.tools/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.cache/
+outputs/
+/experiment/
+node_modules/
+dist/
+*.tsbuildinfo
+/tests/
+.DS_Store
